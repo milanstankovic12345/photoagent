@@ -1,11 +1,28 @@
 
 # PhotoAgent - Repository Instructions for Codex
 
+## Session continuity
+
+Start with project-context/RESUME.md and only the last five lines of
+reports/progress.md when present. Use the checks in that guide before
+resuming work. Follow the owner's current request. A status check does
+not authorize starting a task.
+
+Read only the selected task, relevant dependency evidence, and the code,
+tests and documentation needed for this change. Expand to callers and
+safety checks when warranted. Avoid a full repository scan by default.
+Verify claims against current files before changing behavior.
+
+At each meaningful pause, blocker, review handoff or completion, the
+orchestrator records one concise progress entry as described in the guide.
+Keep task status, scope and independent review under framework control.
+Do not write project files during read-only sessions.
+
 ## 1. Project identity
 
 Name: PhotoAgent
-Current baseline: v1 prototype
-Target milestone: v2
+Original baseline: v1 prototype
+Current baseline: see README.md and project-context/RESUME.md
 Language: Python 3.12+
 Platforms: Windows 10/11 and Linux
 Primary development environment: VS Code with Codex
