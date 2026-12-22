@@ -54,6 +54,13 @@ schema, recovery format or safety guarantee is changed by this stage.
 
 ## Prioritized backlog and dependencies
 
+The local JPEG/MPF plan schedules **TASK-009 — RAW decoding validation**
+after TASK-008 checks the package. The planned tests use a generated DNG
+and a corrupt RAW file to verify decoding, preview, perceptual hashes, error
+handling and input integrity. A separate manual check uses an approved
+camera sample. Record the tested model and format in [TESTING.md](TESTING.md)
+before assessing the [RAW release requirement](RELEASE.md#release-status).
+
 Task012 implements L1 for the Qt interface: EN/SR catalogs, immediate switching,
 persistent preferences, legacy migration and safe fallback. See [TESTING.md](TESTING.md)
 for executed regression and scaling checks. Tk remains Serbian; native Linux,

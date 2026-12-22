@@ -173,6 +173,10 @@ Required open gates:
   removable-filesystem/drive matrix.
 - Native Linux distro/filesystem/plugin matrix and complete safety regressions.
 - Licensed valid RAW fixture and successful native RAW decoder acceptance.
+  TASK-009 plans separate evidence for automated synthetic DNG decoding and
+  a manual read-only check on an approved camera sample. Record the model,
+  format and decoder versions in [TESTING.md](TESTING.md). The RAW requirement
+  stays open until the manual check also passes.
 - Physical monitor/DPI/assistive-technology acceptance.
 - Completed 1k/10k cold/warm/changed and baseline comparisons with 125% budgets;
   interrupted old attempts are not results and this gate is not waived.

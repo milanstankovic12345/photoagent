@@ -33,8 +33,9 @@ An empty queue in another clone does not establish completion.
 ## JPEG/MPF reference point at c93adbd
 
 README.md describes a v2.5 development candidate. The installer work is
-in 34268dd. The MPF queue uses different IDs from historical Task001 etc.
-in docs/CHANGELOG.md. The local plan is tasks/README.md.
+in 34268dd. The local plan in tasks/README.md covers eight JPEG/MPF tasks and a RAW
+follow-up. Hyphenated IDs such as TASK-009 are distinct from historical
+entries such as Task009 in docs/CHANGELOG.md.
 
 - TASK-001 and TASK-002 cover environment, reproduction and synthetic data.
   Start at tasks/TASK-001-mpf-reproduction.md and tests/test_decoder_and_services.py.
@@ -44,6 +45,10 @@ in docs/CHANGELOG.md. The local plan is tasks/README.md.
 - TASK-005 covers integration and app/services/indexing.py::pipeline_version.
   TASK-006 covers EN/SR messages. TASK-007 and TASK-008 cover packaged
   smoke tests and release evidence. Consult docs/RELEASE.md for release work.
+- TASK-009 follows TASK-008. See tasks/TASK-009-raw-decoding-validation.md
+  and tests/test_decoder_and_services.py::test_valid_raw_asset. Keep the
+  synthetic DNG and corrupt RAW tests separate from the manual, read-only
+  check on an approved camera sample. Record both outcomes in docs/TESTING.md.
 
 ## Record a checkpoint
 
