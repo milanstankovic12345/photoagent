@@ -21,3 +21,8 @@
 {"ts":"2026-12-22T21:41:57.250Z","type":"review_saved","task":"TASK-010","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
 {"ts":"2026-12-22T21:43:18.257Z","type":"review_saved","task":"TASK-010","kind":"security","reviewer":"security-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
 {"ts":"2026-12-22T21:43:38.623Z","type":"transition","task":"TASK-010","from":"review","to":"done","agent":"devops-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T22:21:54.734Z","type":"transition","task":"TASK-002","from":"ready","to":"in_progress","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T22:30:00.186Z","type":"handoff_saved","task":"TASK-002","status":"done","agent":"test-engineer"}
+{"ts":"2026-12-22T22:30:00.312Z","type":"transition","task":"TASK-002","from":"in_progress","to":"review","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T22:41:38.178Z","type":"review_saved","task":"TASK-002","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
+{"ts":"2026-12-22T22:43:21.584Z","type":"transition","task":"TASK-002","from":"review","to":"done","agent":"test-engineer","attempts":0,"reason":null}
