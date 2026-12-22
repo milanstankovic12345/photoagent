@@ -1,0 +1,14 @@
+name: agent-framework
+on:
+  push:
+  pull_request:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate tasks and re-check gates of done tasks
+        run: node .agent-framework/runtime/scripts/ci-check.mjs

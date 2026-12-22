@@ -383,3 +383,36 @@ explicit product requirements.
 
 Avoid overengineering. Prefer reliable and verifiable
 changes over large speculative redesigns.
+
+<!-- project-kickstarter:ide:start -->
+## Agent framework (project-kickstarter)
+
+Work in this project is task-driven. Tasks, handoffs and reviews are files; scripts enforce the rules (state machine, file scope, handoffs, review gate).
+
+**Set up once:** `node .agent-framework/runtime/scripts/bootstrap.mjs apply` creates `.claude/agent-framework.json` (the opt-in marker), the project profile and starter tasks.
+
+**Commands**
+
+- $cmd-bootstrap [audit|plan|apply|validate]: Set up or refresh the multi-agent framework in this repository (audit | plan | apply | validate).
+- $cmd-improve [focus area or feedback text]: Evidence-based self-improvement - analyze framework metrics, rejected handoffs, review findings and feedback,…
+- $cmd-plan <goal | spec path | findings <report path>>: Decompose a goal, spec or finding list into small, validated one-session tasks in tasks/ with scopes, depende…
+- $cmd-presales brief <ad text|path> | plan <BRIEF-id>: Analyze a freelance job ad into a client brief, or draft a presales plan from an approved brief.
+- $cmd-review [TASK-ID | path]: Independent code review (correctness, regressions, tests, maintainability) of a task, a path, or the current…
+- $cmd-run-task [TASK-ID | all]: Execute ready tasks with specialist subagents - parallel-safe batches, routed models, independent reviews, qu…
+- $cmd-security-audit [scope path or area]: Independent security audit (appsec, authn/authz, API, input validation, secrets, supply chain, threat model)…
+- $cmd-status [TASK-ID]: Show framework status - tasks by state, what can run next in parallel, blocked/failed reasons, review gates,…
+- $cmd-ui-audit [route, component path or area]: UI/UX audit - design-system consistency, states, responsive layout, WCAG 2.2 accessibility and visual verific…
+
+**Roles:** `accessibility-auditor`, `architect`, `architecture-reviewer`, `backend-engineer`, `code-reviewer`, `database-engineer`, `dependency-auditor`, `devops-engineer`, `docs-writer`, `frontend-engineer`, `implementer`, `improvement-analyst`, `integration-engineer`, `orchestrator`, `performance-engineer`, `planner`, `presales-analyst`, `project-discoverer`, `refactoring-engineer`, `security-reviewer`, `security-tester`, `test-engineer`, `threat-modeler`, `ui-director`, `visual-qa`. Invoke one with $agent-accessibility-auditor (same pattern for the others). Codex runs one role at a time; see `.agent-framework/runtime/docs/sequential-mode.md`.
+
+**Rules**
+
+- Change task state only with `node .agent-framework/runtime/scripts/tasks.mjs transition`; never edit a task's `status` by hand.
+- Save handoffs and reviews only with `node .agent-framework/runtime/scripts/reports.mjs save ...`.
+- Edit only files inside the active task's `files_allowed`. Stop with a blocked handoff if the scope must widen.
+- Reviewers never fix code. Implementers never review their own task. Review in a fresh chat.
+- Never read, print or commit secret files (`.env*`, keys, credentials).
+- Before committing run `node .agent-framework/runtime/scripts/ci-check.mjs`.
+
+**Limits here:** no parallel batches and no automatic model routing; no guard hooks (enforcement is rules, the git pre-commit hook and CI).
+<!-- project-kickstarter:ide:end -->

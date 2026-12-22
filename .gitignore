@@ -101,3 +101,8 @@ htmlcov/
 .photo_agent_state.json.*.bak
 /.benchmarks/
 /task/*
+/tasks/*
+/.agent-framework/*
+/.agents/*
+/.claude/*
+

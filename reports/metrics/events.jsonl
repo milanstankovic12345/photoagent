@@ -1,0 +1,8 @@
+{"ts":"2026-12-22T19:26:23.458Z","type":"transition","task":"TASK-001","from":"draft","to":"ready","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.530Z","type":"transition","task":"TASK-002","from":"draft","to":"ready","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.599Z","type":"transition","task":"TASK-003","from":"draft","to":"ready","agent":"implementer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.673Z","type":"transition","task":"TASK-004","from":"draft","to":"ready","agent":"implementer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.746Z","type":"transition","task":"TASK-005","from":"draft","to":"ready","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.823Z","type":"transition","task":"TASK-006","from":"draft","to":"ready","agent":"implementer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.916Z","type":"transition","task":"TASK-007","from":"draft","to":"ready","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-22T19:26:23.985Z","type":"transition","task":"TASK-008","from":"draft","to":"ready","agent":"test-engineer","attempts":0,"reason":null}
