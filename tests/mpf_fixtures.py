@@ -7,27 +7,29 @@ from typing import Literal
 from PIL import Image
 
 
-def _jpeg(image: Image.Image) -> bytes:
+def _jpeg(image: Image.Image, *, optimize: bool) -> bytes:
     output = BytesIO()
-    image.save(output, format="JPEG", quality=90)
+    image.save(output, format="JPEG", quality=90, optimize=optimize)
     return output.getvalue()
 
 
 Variant = Literal["previews", "independent", "bad_count", "bad_offset", "bad_size", "bad_soi"]
 
 
-def make_mpf(variant: Variant = "previews") -> bytes:
+def make_mpf(
+    variant: Variant = "previews", *, big_endian: bool = False, optimize: bool = False,
+) -> bytes:
     """Build a three-image MPO, optionally changing one field or JPEG marker."""
     with Image.new("RGB", (128, 96), "navy") as main:
         main.paste("gold", (16, 8, 64, 72))
-        primary = _jpeg(main)
+        primary = _jpeg(main, optimize=optimize)
         if variant == "independent":
             with Image.new("RGB", main.size, "red") as red, Image.new("RGB", main.size, "green") as green:
-                second, third = _jpeg(red), _jpeg(green)
+                second, third = _jpeg(red, optimize=optimize), _jpeg(green, optimize=optimize)
             types = (0x020003, 0x020003)  # Multi-angle images
         else:
             with main.resize((32, 24)) as small, main.resize((64, 48)) as large:
-                second, third = _jpeg(small), _jpeg(large)
+                second, third = _jpeg(small, optimize=optimize), _jpeg(large, optimize=optimize)
             types = (0x010001, 0x010002)
 
     # Insert APP2 after the JPEG writer's initial JFIF APP0 segment.
@@ -36,7 +38,8 @@ def make_mpf(variant: Variant = "previews") -> bytes:
     tiff_start = insert_at + 8  # APP2 marker, length and MPF identifier
     # TIFF header, IFD tag count, three tags and the next-IFD pointer.
     table = 8 + 2 + 3 * 12 + 4
-    entry = struct.Struct("<IIIHH")
+    order = ">" if big_endian else "<"
+    entry = struct.Struct(order + "IIIHH")
     table_size = 3 * entry.size
     app2_size = 8 + table + table_size
     primary_size = len(primary) + app2_size
@@ -56,14 +59,14 @@ def make_mpf(variant: Variant = "previews") -> bytes:
     elif variant not in ("previews", "independent"):
         raise ValueError(variant)
 
-    # JPEG lengths are big-endian. This MP index uses little-endian TIFF.
+    # JPEG lengths stay big-endian regardless of the TIFF byte order.
     app2 = b"".join((
         b"\xff\xe2" + struct.pack(">H", app2_size - 2) + b"MPF\0",
-        b"II" + struct.pack("<HIH", 42, 8, 3),
-        struct.pack("<HHI4s", 0xB000, 7, 4, b"0100"),
-        struct.pack("<HHII", 0xB001, 4, 1, count),
-        struct.pack("<HHII", 0xB002, 7, table_size, table),
-        struct.pack("<I", 0),
+        (b"MM" if big_endian else b"II") + struct.pack(order + "HIH", 42, 8, 3),
+        struct.pack(order + "HHI4s", 0xB000, 7, 4, b"0100"),
+        struct.pack(order + "HHII", 0xB001, 4, 1, count),
+        struct.pack(order + "HHII", 0xB002, 7, table_size, table),
+        struct.pack(order + "I", 0),
         entry.pack(0x20030000, primary_size, 0, 0, 0),  # representative primary
         entry.pack(types[0], len(second), second_offset, 0, 0),
         entry.pack(types[1], third_size, third_offset, 0, 0),

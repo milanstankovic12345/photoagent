@@ -23,7 +23,7 @@ from app.storage.index import Index
 
 
 def pipeline_version() -> str:
-    return 'oriented-rgb-880-320-phash8-dhash8-v1:' + ':'.join(
+    return 'oriented-rgb-880-320-phash8-dhash8-v2:' + ':'.join(
         importlib.metadata.version(n) for n in ('Pillow', 'ImageHash', 'rawpy', 'pillow-heif', 'numpy', 'scipy'))
 
 

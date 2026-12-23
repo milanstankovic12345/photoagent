@@ -1,14 +1,14 @@
-"""Structural checks and a temporary regression test for three-image JPEG/MPF."""
+"""Structural and decoder checks for three-image JPEG/MPF."""
 
 from io import BytesIO
 from pathlib import Path
 import struct
 
-from PIL import Image
+from PIL import Image, JpegImagePlugin
 import pytest
 
 from app.core.models import SafetyError
-from app.scanning.decoder import decode
+from app.scanning.decoder import _check_frames, decode
 from tests.mpf_fixtures import Variant, make_mpf
 
 
@@ -24,12 +24,77 @@ def test_pillow_reads_three_frames_from_jpg(tmp_path: Path) -> None:
             assert image.size == size
 
 
-def test_decoder_currently_rejects_primary_with_previews(tmp_path: Path) -> None:
-    # TASK-004 will replace this expectation when decoding the primary is supported.
+def _primary_metadata(data: bytes, payload: bytes) -> bytes:
+    """Insert APP1 before the MP index, keeping TIFF-relative offsets intact."""
+    base, _, entries = _index(data)
+    metadata = b"\xff\xe1" + struct.pack(">H", len(payload) + 2) + payload
+    updated = bytearray(data)
+    table = struct.unpack_from("<I", data, base + 42)[0]
+    struct.pack_into("<I", updated, base + table + 4, entries[0][1] + len(metadata))
+    return bytes(updated[:2] + metadata + updated[2:])
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_decoder_uses_oriented_primary(tmp_path: Path, fallback: bool) -> None:
+    exif = Image.Exif()
+    exif[274] = 6
+    data = _primary_metadata(make_mpf(), exif.tobytes())
+    if fallback:
+        # Pillow exposes gain-map containers as JPEG without seekable frames.
+        data = _primary_metadata(data, b' hdrgm:Version="1.0"')
+    path = tmp_path / "with-previews.jpg"
+    path.write_bytes(data)
+    base, _, entries = _index(data)
+    app2 = base - 8
+    after = app2 + 2 + int.from_bytes(data[app2 + 2:app2 + 4], "big")
+    primary = tmp_path / "primary.jpg"
+    primary.write_bytes(data[:app2] + data[after:entries[0][1]])
+    control = decode(primary)
+    assert (control["width"], control["height"]) == (96, 128)
+    assert decode(path) == {**control, "image_format": "JPEG" if fallback else "MPO"}
+
+
+@pytest.mark.parametrize("variant", ["independent", "bad_count", "bad_offset", "bad_size", "bad_soi"])
+@pytest.mark.parametrize("fallback", [False, True])
+def test_decoder_rejects_unapproved_mpf(tmp_path: Path, variant: Variant, fallback: bool) -> None:
+    path = tmp_path / "multi.jpg"
+    data = make_mpf(variant)
+    if fallback:
+        data = _primary_metadata(data, b' hdrgm:Version="1.0"')
+    path.write_bytes(data)
+    with pytest.raises(SafetyError):
+        decode(path)
+
+
+@pytest.mark.parametrize("height,width", [(97, 16), (16, 129)])
+def test_decoder_checks_both_preview_dimensions(tmp_path: Path, height: int, width: int) -> None:
+    data = bytearray(make_mpf())
+    base, _, entries = _index(data)
+    frame = data.index(b"\xff\xc0", base + entries[-1][2])
+    struct.pack_into(">HH", data, frame + 5, height, width)
     path = tmp_path / "previews.jpg"
-    path.write_bytes(make_mpf())
+    path.write_bytes(data)
     with pytest.raises(SafetyError, match="multiframe_review_required"):
         decode(path)
+
+
+def test_auxiliary_load_failure_propagates(tmp_path: Path, monkeypatch) -> None:
+    path = tmp_path / "fallback.jpg"
+    path.write_bytes(_primary_metadata(make_mpf(), b' hdrgm:Version="1.0"'))
+    sizes = []
+    load = JpegImagePlugin.JpegImageFile.load
+
+    def load_auxiliary(image):
+        sizes.append(image.size)
+        if image.size == (64, 48):
+            raise OSError("cannot decode last preview")
+        return load(image)
+
+    monkeypatch.setattr(JpegImagePlugin.JpegImageFile, "load", load_auxiliary)
+    with path.open("rb") as source, Image.open(source) as primary:
+        with pytest.raises(OSError, match="cannot decode last preview"):
+            _check_frames(primary, source)
+    assert sizes == [(32, 24), (64, 48)]
 
 
 def _index(data: bytes) -> tuple[int, int, list[tuple[int, int, int]]]:

@@ -10,7 +10,7 @@ import subprocess
 import sys
 from threading import Event
 import time
-from typing import TYPE_CHECKING
+from typing import BinaryIO, TYPE_CHECKING
 import warnings
 
 from app.core.models import SafetyError
@@ -23,6 +23,35 @@ RAWS = frozenset(".nef .nrw .cr2 .cr3 .crw .arw .srf .sr2 .dng .raf .orf .rw2 .p
 IMAGES = frozenset(".jpg .jpeg .png .tif .tiff .bmp .webp .heic .heif .avif".split())
 MAX_PIXELS = 100_000_000
 TIMEOUT = 60.0
+
+
+def _check_frames(original: Image.Image, source: BinaryIO) -> None:
+    from PIL import Image
+    from PIL.ContainerIO import ContainerIO
+    from app.scanning.mpf import MpfKind, classify_mpf
+
+    count = getattr(original, "n_frames", 1)
+    if original.format in ("JPEG", "MPO"):
+        result = classify_mpf(source)
+        if result.kind is MpfKind.PRIMARY_WITH_PREVIEWS:
+            expected = len(result.segments) if original.format == "MPO" else 1
+            if count != expected:
+                raise SafetyError("multiframe_review_required")
+            # Decode each auxiliary JPEG in its own indexed byte range. Pillow
+            # may expose only frame zero, even when an MP index is present.
+            primary_position = source.tell()
+            for part in result.segments[1:]:
+                region = ContainerIO(source, part.start, part.end - part.start)
+                with Image.open(region, formats=("JPEG",)) as auxiliary:
+                    if auxiliary.width > original.width or auxiliary.height > original.height:
+                        raise SafetyError("multiframe_review_required")
+                    auxiliary.load()
+            source.seek(primary_position)
+            return
+        if result.kind is not MpfKind.NO_MPF:
+            raise SafetyError("multiframe_review_required")
+    if count != 1:
+        raise SafetyError("multiframe_review_required")
 
 
 def _decode(path: str, *, preview: bool = True, preview_size: int = 880) -> dict:
@@ -56,11 +85,10 @@ def _decode(path: str, *, preview: bool = True, preview_size: int = 880) -> dict
             except (rawpy.LibRawNoThumbnailError, rawpy.LibRawUnsupportedThumbnailError):
                 im = Image.fromarray(raw.postprocess(half_size=True, output_bps=8))
     else:
-        with Image.open(path) as original:
+        with open(path, "rb") as source, Image.open(source) as original:
             image_format = original.format or "UNKNOWN"
             dimensions(*original.size)
-            if getattr(original, "n_frames", 1) != 1:
-                raise SafetyError("multiframe_review_required")
+            _check_frames(original, source)
             im = ImageOps.exif_transpose(original).copy()
             w, h = im.size
 
