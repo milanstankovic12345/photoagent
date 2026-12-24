@@ -72,3 +72,8 @@
 {"ts":"2026-12-24T12:24:42.100Z","type":"review_saved","task":"TASK-004","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":2,"medium":1,"low":0,"info":0}}
 {"ts":"2026-12-24T12:24:57.234Z","type":"review_saved","task":"TASK-004","kind":"architecture","reviewer":"architecture-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
 {"ts":"2026-12-24T12:25:08.730Z","type":"transition","task":"TASK-004","from":"review","to":"done","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-24T13:13:24.655Z","type":"transition","task":"TASK-005","from":"ready","to":"in_progress","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-24T13:21:27.908Z","type":"handoff_saved","task":"TASK-005","status":"done","agent":"test-engineer"}
+{"ts":"2026-12-24T13:21:28.069Z","type":"transition","task":"TASK-005","from":"in_progress","to":"review","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-24T13:48:08.467Z","type":"review_saved","task":"TASK-005","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
+{"ts":"2026-12-24T13:48:18.059Z","type":"transition","task":"TASK-005","from":"review","to":"done","agent":"test-engineer","attempts":0,"reason":null}

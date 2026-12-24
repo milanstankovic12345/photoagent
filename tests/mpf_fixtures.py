@@ -13,7 +13,7 @@ def _jpeg(image: Image.Image, *, optimize: bool) -> bytes:
     return output.getvalue()
 
 
-Variant = Literal["previews", "independent", "bad_count", "bad_offset", "bad_size", "bad_soi"]
+Variant = Literal["previews", "changed_preview", "independent", "bad_count", "bad_offset", "bad_size", "bad_soi"]
 
 
 def make_mpf(
@@ -48,7 +48,13 @@ def make_mpf(
     second_offset = primary_size - tiff_start
     third_offset = second_offset + len(second)
     third_size = len(third)
-    if variant == "bad_count":
+    if variant == "changed_preview":
+        # Change the last preview's luminance without changing its length or the MP index.
+        dqt = third.index(b"\xff\xdb\x00\x43\x00")  # 8-bit luminance table
+        preview = bytearray(third)
+        preview[dqt + 5] += 1  # DC quantizer
+        third = bytes(preview)
+    elif variant == "bad_count":
         count = 4
     elif variant == "bad_offset":
         third_offset += third_size  # points to EOF
