@@ -1,13 +1,14 @@
 """MPF classification against synthetic JPEG containers."""
 
-from io import BytesIO
+from io import BytesIO, FileIO
+from pathlib import Path
 import re
 import struct
 
 from PIL import Image
 import pytest
 
-from app.scanning.mpf import MpfKind, classify_mpf
+from app.scanning.mpf import JpegDecodeStream, MpfKind, classify_mpf
 from tests.mpf_fixtures import Variant, make_mpf
 
 
@@ -412,7 +413,7 @@ def test_large_metadata_is_skipped_by_seeking(optimize: bool) -> None:
 
 def test_excessive_marker_padding_stops_early() -> None:
     stream = _MeasuredStream(b"\xff\xd8" + b"\xff" * 100_000)
-    assert classify_mpf(stream).kind is MpfKind.INVALID
+    assert classify_mpf(stream).kind is MpfKind.INSPECTION_LIMIT
     assert stream.bytes_read < 5000
 
 
@@ -421,9 +422,41 @@ def test_scan_read_budget_is_shared(monkeypatch: pytest.MonkeyPatch) -> None:
     stream = _MeasuredStream(make_mpf())
     stream.seek(7)
     result = classify_mpf(stream)
-    assert result.kind is MpfKind.INVALID and not result.segments
+    assert result.kind is MpfKind.INSPECTION_LIMIT and not result.segments
     assert stream.tell() == 7
     assert stream.scan_bytes == 800
+
+
+def test_markers_cross_pixel_read_boundaries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data = make_mpf()
+    jpeg = data[data.rindex(b"\xff\xd8"):]
+    scan = jpeg.index(b"\xff\xda") + 14
+    path = tmp_path / "single.jpg"
+    # This test supplies bytes directly to exercise the structural reader.
+    # Both a stuffed FF and the EOI prefix are split across consecutive reads.
+    single = jpeg[:scan] + b"\xff\x00\xd9" + jpeg[scan:]
+    path.write_bytes(single)
+    monkeypatch.setattr("app.scanning.mpf._MAX_SCAN_BYTES", 2)
+    with JpegDecodeStream(FileIO(path, "r")) as stream:
+        def read_pixels() -> None:
+            stream.seek(0)
+            stream.read(scan + 1)
+            stream.read(len(single) - stream.tell() - 1)
+            stream.read(1)
+
+        assert classify_mpf(stream, load_pixels=read_pixels).kind is MpfKind.NO_MPF
+        assert stream.tell() == 0
+
+    with JpegDecodeStream(FileIO(path, "r")) as stream:
+        def skip_pixels() -> None:
+            stream.seek(scan)
+            stream.read(1)
+            stream.seek(-2, 2)
+            stream.read(2)
+
+        result = classify_mpf(stream, load_pixels=skip_pixels)
+        assert result.kind is MpfKind.INSPECTION_LIMIT and not result.segments
+        assert stream.tell() == 0
 
 
 def test_io_error_propagates_and_restores_position() -> None:

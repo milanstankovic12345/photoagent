@@ -4,8 +4,11 @@ This validates container metadata and JPEG boundaries. Pixel decoding and
 limits on decoded dimensions remain the decoder's responsibility.
 """
 
+from bisect import bisect_left
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import Enum, auto
+import io
 import re
 import struct
 from typing import BinaryIO
@@ -16,6 +19,7 @@ class MpfKind(Enum):
     PRIMARY_WITH_PREVIEWS = auto()
     MULTI_IMAGE = auto()
     INVALID = auto()
+    INSPECTION_LIMIT = auto()
 
 
 @dataclass(frozen=True)
@@ -41,14 +45,62 @@ _REPRESENTATIVE = 0x20000000
 # Shared across all images, including marker padding and DHT definitions. Skip unrelated payloads
 # by seeking. At most one APP2 payload (under 64 KiB) is read in full.
 _MAX_MARKERS = 4096
-# The first EOI cannot be established from a tail read. Bound scan I/O,
-# including read-ahead, across the entire container.
+# Bound dedicated scan I/O, including read-ahead, across the entire container.
 _MAX_SCAN_BYTES = 64 * 1024 * 1024
-_SCAN_MARKER = re.compile(rb"\xff[^\x00]")  # FF 00 encodes a literal FF.
+_SCAN_MARKER = re.compile(rb"\xff(?=[^\x00])")  # FF 00 encodes a literal FF.
 
 
 class _InvalidMpf(ValueError):
     pass
+
+
+class _InspectionLimit(Exception):
+    pass
+
+
+class JpegDecodeStream(io.BufferedReader):
+    """Remember markers in contiguous bytes already read to decode a plain JPEG."""
+
+    def __init__(self, raw: io.FileIO) -> None:
+        super().__init__(raw)
+        self._markers: list[tuple[int, int]] = []
+        self._next: int | None = None
+        self._ends_in_ff = False
+
+    def read(self, size: int = -1) -> bytes:
+        data = super().read(size)
+        if self._next is None:
+            return data
+        end = self.tell()
+        first = self._next - (end - len(data))
+        if not 0 <= first < len(data):
+            return data  # Never infer marker absence across a seek or a gap.
+        block = data[first:]
+        origin = self._next
+        if self._ends_in_ff:
+            block = b"\xff" + block
+            origin -= 1
+        for match in _SCAN_MARKER.finditer(block):
+            index = match.start()
+            self._markers.append((origin + index, block[index + 1]))
+            if len(self._markers) >= _MAX_MARKERS:
+                self._next = None
+                return data
+        self._ends_in_ff = block.endswith(b"\xff")
+        self._next = end
+        return data
+
+    def markers_from_pixels(self, start: int, load: Callable[[], object]) -> list[tuple[int, int]]:
+        position = self.tell()
+        self._markers = []
+        self._next = start
+        self._ends_in_ff = False
+        try:
+            load()
+            return self._markers
+        finally:
+            self._next = None
+            self.seek(position)
 
 
 def _entry_table(tiff: bytes) -> tuple[struct.Struct, bytes]:
@@ -225,8 +277,10 @@ class _Frame:
 
 
 class _JpegReader:
-    def __init__(self, stream: BinaryIO, size: int) -> None:
+    def __init__(self, stream: BinaryIO, size: int, load_pixels: Callable[[], object] | None) -> None:
         self.stream = stream
+        self.load_pixels = load_pixels
+        self.pixel_markers: list[tuple[int, int]] | None = None
         self.size = size
         self.remaining = _MAX_MARKERS
         self.scan_remaining = _MAX_SCAN_BYTES
@@ -240,7 +294,7 @@ class _JpegReader:
 
     def _marker_byte(self) -> int:
         if self.remaining == 0:
-            raise _InvalidMpf
+            raise _InspectionLimit
         self.remaining -= 1
         return self._read(1)[0]
 
@@ -287,35 +341,52 @@ class _JpegReader:
                 self.stream.seek(symbols, 1)
             defined.add(table)
 
-    def _skip_scan(self, end: int, remaining_restarts: int) -> None:
-        """Leave the stream at the first marker that terminates this scan."""
-        data_start = self.stream.tell()
-        expected = 0xD0
-        while True:
+    def _scan_markers(self, end: int) -> Iterator[tuple[int, int]]:
+        while self.stream.tell() < end:
             pos = self.stream.tell()
-            size = min(32768, end - pos, self.scan_remaining)
-            if size < 2:
+            if (end - pos > self.scan_remaining and self.result.kind is MpfKind.NO_MPF
+                    and self.load_pixels is not None and isinstance(self.stream, JpegDecodeStream)):
+                if self.pixel_markers is None:
+                    self.pixel_markers = self.stream.markers_from_pixels(pos, self.load_pixels)
+                index = bisect_left(self.pixel_markers, (pos, 0))
+                if index < len(self.pixel_markers):
+                    offset, code = self.pixel_markers[index]
+                    if offset + 2 > end:
+                        raise _InvalidMpf
+                    yield offset, code
+                    self.stream.seek(offset + 2)
+                    continue
+            if end - pos < 2:
                 raise _InvalidMpf
+            if self.scan_remaining < 2:
+                raise _InspectionLimit
+            size = min(32768, end - pos, self.scan_remaining)
             chunk = self._read(size)
             self.scan_remaining -= size
             for match in _SCAN_MARKER.finditer(chunk):
-                offset = pos + match.start()
-                if offset == data_start:
-                    raise _InvalidMpf  # Empty scan or restart interval.
-                marker = chunk[match.start() + 1]
-                if not 0xD0 <= marker <= 0xD7:
-                    if remaining_restarts:
-                        raise _InvalidMpf
-                    self.stream.seek(offset)
-                    return
-                if not remaining_restarts or marker != expected:
-                    raise _InvalidMpf
-                remaining_restarts -= 1
-                expected = 0xD0 if marker == 0xD7 else marker + 1
-                data_start = offset + 2
+                yield pos + match.start(), chunk[match.start() + 1]
             if chunk.endswith(b"\xff"):
                 # The next byte distinguishes a stuffed byte from a marker.
                 self.stream.seek(pos + size - 1)
+        raise _InvalidMpf
+
+    def _skip_scan(self, end: int, remaining_restarts: int) -> None:
+        """Check restart geometry and seek back to the first terminating marker."""
+        data_start = self.stream.tell()
+        expected = 0xD0
+        for offset, marker in self._scan_markers(end):
+            if offset == data_start:
+                raise _InvalidMpf
+            if not 0xD0 <= marker <= 0xD7:
+                if remaining_restarts:
+                    raise _InvalidMpf
+                self.stream.seek(offset)
+                return
+            if not remaining_restarts or marker != expected:
+                raise _InvalidMpf
+            remaining_restarts -= 1
+            expected = 0xD0 if marker == 0xD7 else marker + 1
+            data_start = offset + 2
 
     def inspect_image(self, start: int, end: int) -> None:
         """Walk JPEG markers through the first structural end of image."""
@@ -377,20 +448,23 @@ class _JpegReader:
         raise _InvalidMpf
 
 
-def classify_mpf(stream: BinaryIO) -> MpfResult:
+def classify_mpf(stream: BinaryIO, *, load_pixels: Callable[[], object] | None = None) -> MpfResult:
     """Inspect a JPEG from byte zero and restore the caller's position.
 
-    Malformed or unsupported structures yield INVALID without partial ranges.
+    Budget exhaustion and invalid structures return distinct results without ranges.
+    A decoder may supply its normal pixel load on the same JpegDecodeStream.
     I/O errors propagate so a disconnected drive cannot look like a plain JPEG.
     """
     original = stream.tell()
     try:
         size = stream.seek(0, 2)
-        reader = _JpegReader(stream, size)
+        reader = _JpegReader(stream, size, load_pixels)
         reader.inspect_image(0, size)
         for part in reader.result.segments[1:]:
             reader.inspect_image(part.start, part.end)
         return reader.result
+    except _InspectionLimit:
+        return MpfResult(MpfKind.INSPECTION_LIMIT)
     except (_InvalidMpf, struct.error):
         return MpfResult(MpfKind.INVALID)
     finally:

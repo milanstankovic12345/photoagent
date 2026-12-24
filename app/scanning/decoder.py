@@ -25,6 +25,45 @@ MAX_PIXELS = 100_000_000
 TIMEOUT = 60.0
 
 
+def _verify_mpf_scan(region: BinaryIO, size: tuple[int, int]) -> None:
+    """Reject libjpeg recovery that Pillow can silently accept."""
+    from PySide6.QtCore import QIODevice, QMessageLogContext, QSize, QtMsgType, qInstallMessageHandler
+    from PySide6.QtGui import QImageReader
+
+    class SegmentDevice(QIODevice):
+        def isSequential(self) -> bool:
+            return True
+
+        def readData(self, maximum: int) -> bytes:
+            return region.read(maximum) if maximum > 0 else b""
+
+    region.seek(0)
+    device = SegmentDevice()
+    device.open(QIODevice.OpenModeFlag.ReadOnly)
+    reader = QImageReader(device, b"jpeg")
+    reader.setAutoDetectImageFormat(False)
+    # Read all coded units with a reduced output bitmap to limit memory use.
+    width, height = size
+    reader.setScaledSize(QSize((width + 7) // 8, (height + 7) // 8))
+    warned = False
+
+    def observe(kind: QtMsgType, context: QMessageLogContext, _message: str) -> None:
+        nonlocal warned
+        if kind in (QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg):
+            if context.category in ("qt.gui.imageio.jpeg", "default"):
+                warned = True
+
+    # The disposable worker decodes one file on one thread. Qt's JPEG plugin
+    # reports recoverable codec errors through its process-wide message handler.
+    previous = qInstallMessageHandler(observe)
+    try:
+        if reader.read().isNull() or warned:
+            raise SafetyError("multiframe_review_required")
+    finally:
+        qInstallMessageHandler(previous)
+        device.close()
+
+
 def _check_frames(original: Image.Image, source: BinaryIO) -> None:
     from PIL import Image
     from PIL.ContainerIO import ContainerIO
@@ -32,20 +71,28 @@ def _check_frames(original: Image.Image, source: BinaryIO) -> None:
 
     count = getattr(original, "n_frames", 1)
     if original.format in ("JPEG", "MPO"):
-        result = classify_mpf(source)
+        load_pixels = original.load if original.format == "JPEG" and count == 1 else None
+        result = classify_mpf(source, load_pixels=load_pixels)
+        if result.kind is MpfKind.INSPECTION_LIMIT:
+            raise SafetyError("mpf_inspection_limit")
         if result.kind is MpfKind.PRIMARY_WITH_PREVIEWS:
             expected = len(result.segments) if original.format == "MPO" else 1
             if count != expected:
                 raise SafetyError("multiframe_review_required")
-            # Decode each auxiliary JPEG in its own indexed byte range. Pillow
-            # may expose only frame zero, even when an MP index is present.
+            # Check the bounded primary even when Pillow exposes only frame zero.
+            # Keep the original Pillow image for EXIF, preview and fingerprints.
             primary_position = source.tell()
+            primary = result.segments[0]
+            region = ContainerIO(source, primary.start, primary.end - primary.start)
+            _verify_mpf_scan(region, original.size)
             for part in result.segments[1:]:
                 region = ContainerIO(source, part.start, part.end - part.start)
                 with Image.open(region, formats=("JPEG",)) as auxiliary:
                     if auxiliary.width > original.width or auxiliary.height > original.height:
                         raise SafetyError("multiframe_review_required")
+                    size = auxiliary.size
                     auxiliary.load()
+                _verify_mpf_scan(region, size)
             source.seek(primary_position)
             return
         if result.kind is not MpfKind.NO_MPF:
@@ -85,7 +132,8 @@ def _decode(path: str, *, preview: bool = True, preview_size: int = 880) -> dict
             except (rawpy.LibRawNoThumbnailError, rawpy.LibRawUnsupportedThumbnailError):
                 im = Image.fromarray(raw.postprocess(half_size=True, output_bps=8))
     else:
-        with open(path, "rb") as source, Image.open(source) as original:
+        from app.scanning.mpf import JpegDecodeStream
+        with JpegDecodeStream(io.FileIO(path, "r")) as source, Image.open(source) as original:
             image_format = original.format or "UNKNOWN"
             dimensions(*original.size)
             _check_frames(original, source)
@@ -162,6 +210,10 @@ def open_picture(path: str | Path, cancel: Event | None = None) -> tuple[Image.I
 
 
 if __name__ == "__main__":
+    # Configure the worker before Qt initializes. Desktop logging filters must
+    # not silence the libjpeg warning used to reject incomplete MPF scans.
+    rules = os.environ.get("QT_LOGGING_RULES", "")
+    os.environ["QT_LOGGING_RULES"] = f"{rules};qt.gui.imageio.jpeg.warning=true;default.warning=true"
     try:
         response = _decode(sys.argv[2], preview=sys.argv[1] != "--index-worker",
                            preview_size=int(sys.argv[3]) if len(sys.argv) > 3 else 880)

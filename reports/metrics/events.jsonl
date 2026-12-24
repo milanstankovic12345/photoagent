@@ -56,3 +56,19 @@
 {"ts":"2026-12-23T21:12:36.213Z","type":"review_saved","task":"TASK-004","kind":"code","reviewer":"code-reviewer","verdict":"block","findings":{"critical":0,"high":1,"medium":1,"low":0,"info":0}}
 {"ts":"2026-12-23T21:12:36.279Z","type":"review_saved","task":"TASK-004","kind":"architecture","reviewer":"architecture-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
 {"ts":"2026-12-23T21:12:46.780Z","type":"transition","task":"TASK-004","from":"review","to":"in_progress","agent":"implementer","attempts":1,"reason":"High CR-1: the public worker accepts a damaged auxiliary JPEG. See reports/reviews/TASK-004-code.md."}
+{"ts":"2026-12-23T21:49:17.331Z","type":"handoff_rejected","task":"TASK-004","errors":["status \"done_with_concerns\" but 1 command(s) exited non-zero: python -B -m pytest tests/test_mpf_fixtures.py -q -k incomplete_auxiliary --tb=line"]}
+{"ts":"2026-12-23T21:49:33.729Z","type":"handoff_saved","task":"TASK-004","status":"done_with_concerns","agent":"implementer"}
+{"ts":"2026-12-23T21:49:33.869Z","type":"transition","task":"TASK-004","from":"in_progress","to":"review","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-23T21:58:35.047Z","type":"transition","task":"TASK-004","from":"review","to":"in_progress","agent":"implementer","attempts":2,"reason":"Owner requested CR-2 correction for large ordinary JPEG and explicit MPF scan budget exhaustion."}
+{"ts":"2026-12-23T22:06:05.841Z","type":"handoff_saved","task":"TASK-004","status":"done","agent":"implementer"}
+{"ts":"2026-12-23T22:06:05.980Z","type":"transition","task":"TASK-004","from":"in_progress","to":"review","agent":"implementer","attempts":2,"reason":null}
+{"ts":"2026-12-24T12:09:34.744Z","type":"review_saved","task":"TASK-004","kind":"code","reviewer":"code-reviewer","verdict":"block","findings":{"critical":0,"high":2,"medium":1,"low":0,"info":0}}
+{"ts":"2026-12-24T12:09:45.875Z","type":"review_saved","task":"TASK-004","kind":"architecture","reviewer":"architecture-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
+{"ts":"2026-12-24T12:10:01.970Z","type":"transition","task":"TASK-004","from":"review","to":"failed","agent":"implementer","attempts":2,"reason":"Retry budget exhausted (2/2). High CR-3: damaged MPF primary produces a preview and both visual fingerprints. See reports/reviews/TASK-004-code.md."}
+{"ts":"2026-12-24T12:16:15.795Z","type":"transition","task":"TASK-004","from":"failed","to":"ready","agent":"implementer","attempts":0,"reason":"Owner requested CR-3 correction in TASK-004"}
+{"ts":"2026-12-24T12:16:33.761Z","type":"transition","task":"TASK-004","from":"ready","to":"in_progress","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-24T12:19:41.723Z","type":"handoff_saved","task":"TASK-004","status":"done","agent":"implementer"}
+{"ts":"2026-12-24T12:19:41.878Z","type":"transition","task":"TASK-004","from":"in_progress","to":"review","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-24T12:24:42.100Z","type":"review_saved","task":"TASK-004","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":2,"medium":1,"low":0,"info":0}}
+{"ts":"2026-12-24T12:24:57.234Z","type":"review_saved","task":"TASK-004","kind":"architecture","reviewer":"architecture-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
+{"ts":"2026-12-24T12:25:08.730Z","type":"transition","task":"TASK-004","from":"review","to":"done","agent":"implementer","attempts":1,"reason":null}

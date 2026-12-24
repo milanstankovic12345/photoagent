@@ -23,8 +23,8 @@ from app.storage.index import Index
 
 
 def pipeline_version() -> str:
-    return 'oriented-rgb-880-320-phash8-dhash8-v2:' + ':'.join(
-        importlib.metadata.version(n) for n in ('Pillow', 'ImageHash', 'rawpy', 'pillow-heif', 'numpy', 'scipy'))
+    return 'oriented-rgb-880-320-phash8-dhash8-v5:' + ':'.join(
+        importlib.metadata.version(n) for n in ('Pillow', 'ImageHash', 'rawpy', 'pillow-heif', 'numpy', 'scipy', 'PySide6'))
 
 
 def indexed_scan(index: Index, folders: list[str], updates: Queue | None, cancel: Event,
