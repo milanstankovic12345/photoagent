@@ -58,7 +58,7 @@ def _verify_mpf_scan(region: BinaryIO, size: tuple[int, int]) -> None:
     previous = qInstallMessageHandler(observe)
     try:
         if reader.read().isNull() or warned:
-            raise SafetyError("multiframe_review_required")
+            raise SafetyError("multiframe_review_required.invalid_structure")
     finally:
         qInstallMessageHandler(previous)
         device.close()
@@ -75,10 +75,14 @@ def _check_frames(original: Image.Image, source: BinaryIO) -> None:
         result = classify_mpf(source, load_pixels=load_pixels)
         if result.kind is MpfKind.INSPECTION_LIMIT:
             raise SafetyError("mpf_inspection_limit")
+        if result.kind is MpfKind.MULTI_IMAGE:
+            raise SafetyError("multiframe_review_required.independent_images")
+        if result.kind is MpfKind.INVALID:
+            raise SafetyError("multiframe_review_required.invalid_structure")
         if result.kind is MpfKind.PRIMARY_WITH_PREVIEWS:
             expected = len(result.segments) if original.format == "MPO" else 1
             if count != expected:
-                raise SafetyError("multiframe_review_required")
+                raise SafetyError("multiframe_review_required.invalid_structure")
             # Check the bounded primary even when Pillow exposes only frame zero.
             # Keep the original Pillow image for EXIF, preview and fingerprints.
             primary_position = source.tell()
@@ -89,7 +93,7 @@ def _check_frames(original: Image.Image, source: BinaryIO) -> None:
                 region = ContainerIO(source, part.start, part.end - part.start)
                 with Image.open(region, formats=("JPEG",)) as auxiliary:
                     if auxiliary.width > original.width or auxiliary.height > original.height:
-                        raise SafetyError("multiframe_review_required")
+                        raise SafetyError("multiframe_review_required.invalid_structure")
                     size = auxiliary.size
                     auxiliary.load()
                 _verify_mpf_scan(region, size)

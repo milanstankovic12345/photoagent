@@ -77,6 +77,72 @@ def test_compiled_qt_catalog_coverage_and_missing_resource_fallback(qtapp, monke
     manager.set_language('en')
 
 
+@pytest.mark.parametrize(('variant', 'english', 'serbian'), [
+    ('independent', 'separate images', 'zasebnih slika'),
+    ('bad_offset', 'MPF index', 'MPF indeks'),
+])
+def test_mpf_preview_explains_rejection_and_preserves_detail(
+        desktop, tmp_path, monkeypatch, variant, english, serbian):
+    from app.core.models import SafetyError
+    from app.scanning.decoder import decode
+    from app.ui.qt.localization import language_manager
+    from tests.mpf_fixtures import make_mpf
+
+    path = tmp_path / 'synthetic.jpg'
+    path.write_bytes(make_mpf(variant))
+    with pytest.raises(SafetyError) as failure:
+        decode(path)
+    detail = str(failure.value)
+    desktop.error('history_preview', detail)
+    history = desktop.history
+    manager = language_manager()
+    for language, phrase in (('en', english), ('sr_Latn', serbian)):
+        manager.set_language(language)
+        message = history.notice.text()
+        assert phrase in message
+        assert history.thumbnail.toolTip() == message
+        assert history.error_details.text.toPlainText() == detail
+        with monkeypatch.context() as missing_qm:
+            missing_qm.delitem(manager.catalogs, language)
+            desktop.error('history_preview', detail)
+            assert history.notice.text() == message
+
+
+@pytest.mark.parametrize(('variant', 'reason'), [
+    ('independent', 'multiframe_review_required.independent_images'),
+    ('bad_offset', 'multiframe_review_required.invalid_structure'),
+])
+def test_mpf_scan_and_comparison(desktop, tmp_path, variant, reason):
+    from app.ui.qt.localization import language_manager
+    from tests.mpf_fixtures import make_mpf
+    from tests.test_qt import pump, scan
+
+    root = tmp_path / 'photos'
+    root.mkdir()
+    paths = [root / 'a.jpg', root / 'b.jpg']
+    for path in paths:
+        path.write_bytes(make_mpf(variant))
+    scan(desktop, root)
+    desktop.duplicates.table.selectRow(0)
+    desktop.compare()
+    panes = (desktop.comparison.left, desktop.comparison.right)
+    pump(lambda: all(pane.error_details.text.toPlainText() for pane in panes))
+    detail = 'SafetyError: ' + reason
+    for language in ('en', 'sr_Latn'):
+        language_manager().set_language(language)
+        message = STRINGS[language][reason]
+        rows = desktop.scan.errors.toPlainText().splitlines()
+        for path in paths:
+            assert any(str(path) in row and detail in row and message in row for row in rows)
+        for pane in panes:
+            assert pane.placeholder.text() == message
+            assert pane.placeholder.toolTip() == pane.placeholder.accessibleName() == message
+            assert pane.error_details.text.toPlainText() == detail
+
+    desktop.comparison.left.set_image(None, 'unknown')
+    assert desktop.comparison.left.placeholder.text() == STRINGS['sr_Latn']['preview_error']
+
+
 def test_locale_values_reformat_open_widgets_and_preserve_literals(desktop):
     from PySide6.QtWidgets import QLabel
     from app.core.queries import DashboardSummary

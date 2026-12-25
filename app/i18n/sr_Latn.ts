@@ -1900,6 +1900,18 @@ Greške: {3}</translation>
       <translation>Slika ne može bezbedno da se dekodira za pregled. Pregledajte tehničke detalje; pomeranje fajla nije odobreno.</translation>
     </message>
     <message>
+      <source>multiframe_review_required.independent_images</source>
+      <translation>Ovaj fajl sadrži više zasebnih slika. Pregledajte svaku pojedinačno.</translation>
+    </message>
+    <message>
+      <source>multiframe_review_required.invalid_structure</source>
+      <translation>PhotoAgent ne može da potvrdi ispravnost strukture JPEG fajla. Za fajlove sa ugrađenim slikama ova provera obuhvata i MPF indeks. Pregledajte fajl ručno.</translation>
+    </message>
+    <message>
+      <source>mpf_inspection_limit</source>
+      <translation>PhotoAgent je dostigao ograničenje provere pre nego što je mogao da potvrdi strukturu slike. Pregledajte fajl ručno.</translation>
+    </message>
+    <message>
       <source>decoder_failed</source>
       <extracomment>Stable key. Keep Python {0} and Qt %1 placeholders unchanged. Technical names, paths and hashes stay literal.</extracomment>
       <translation>Slika ne može bezbedno da se dekodira za pregled. Pregledajte tehničke detalje; pomeranje fajla nije odobreno.</translation>

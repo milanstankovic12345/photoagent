@@ -18,7 +18,7 @@ from app.ui.qt.navigation import Route, Sidebar
 from app.ui.qt.screens import (CompareScreen, DashboardScreen, DuplicatesFlow, DuplicatesScreen,
                                HistoryScreen, ScanScreen, SettingsScreen, scroll_page)
 from app.ui.qt.localization import add_item, set_text, text_of, language_manager
-from app.ui.qt.strings import error_text, tr, join_text
+from app.ui.qt.strings import error_text, tr, join_text, scan_error_text
 from app.ui.qt.themes import ThemeManager
 from app.ui.qt import resources_rc  # Registers bundled local resources.
 
@@ -403,8 +403,8 @@ class MainWindow(QMainWindow):
         elif action == 'storage':
             self.preferences.show_storage(value)
         elif action == 'errors':
-            set_text(self.scan.errors, join_text(filter(None,
-                (self.scan.failure_detail, self.scan.report_failure_detail, *value))), 'setPlainText')
+            rows = (self.scan.failure_detail, self.scan.report_failure_detail, *map(scan_error_text, value))
+            set_text(self.scan.errors, join_text(filter(None, rows)), 'setPlainText')
         elif action in ('prepare', 'bulk', 'restore'):
             self.pending_prepare = False
             if self.prepare_epoch == self.operation_epoch:

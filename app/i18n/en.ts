@@ -1900,6 +1900,18 @@ Errors: {3}</translation>
       <translation>The image cannot be decoded safely for preview. Review technical details; no file has been approved for movement.</translation>
     </message>
     <message>
+      <source>multiframe_review_required.independent_images</source>
+      <translation>This file contains several separate images. Review them individually.</translation>
+    </message>
+    <message>
+      <source>multiframe_review_required.invalid_structure</source>
+      <translation>PhotoAgent could not verify the JPEG structure. For files with embedded images, this check includes the MPF index. Review the file manually.</translation>
+    </message>
+    <message>
+      <source>mpf_inspection_limit</source>
+      <translation>PhotoAgent reached its inspection limit before it could verify the image structure. Review the file manually.</translation>
+    </message>
+    <message>
       <source>decoder_failed</source>
       <extracomment>Stable key. Keep Python {0} and Qt %1 placeholders unchanged. Technical names, paths and hashes stay literal.</extracomment>
       <translation>The image cannot be decoded safely for preview. Review technical details; no file has been approved for movement.</translation>

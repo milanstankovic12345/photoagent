@@ -11,7 +11,7 @@ from app.core.models import Photo, Plan
 from typing import Callable
 from PySide6.QtGui import QImage
 from app.ui.qt.localization import set_text, text_of, add_item, with_text
-from app.ui.qt.strings import tr, join_text
+from app.ui.qt.strings import tr, join_text, rejection_key
 from app.ui.qt.themes import SPACING
 from app.ui.qt.icons import set_combo_icon, set_icon
 from app.ui.qt import resources_rc  # Register icons even when used without MainWindow.
@@ -388,12 +388,12 @@ class PhotoView(Card):
         layout.addWidget(self.details)
         self.reset()
 
-    def show_state(self, key: str, *args: str) -> None:
+    def show_state(self, key: str, *args: str, message_key: str = "") -> None:
         if self.enlarged:
             self.enlarged.close()
         self.scene.clear()
         self.state = key
-        message = tr(key, *args)
+        message = tr(message_key or key, *args)
         set_text(self.placeholder, message, 'setToolTip')
         set_text(self.placeholder, message)
         set_text(self.placeholder, message, 'setAccessibleName')
@@ -456,7 +456,7 @@ class PhotoView(Card):
         self.scene.clear()
         self.error_details.set_detail(error if image is None or image.isNull() else '')
         if image is None or image.isNull():
-            self.show_state('preview_error')
+            self.show_state('preview_error', message_key=rejection_key(error))
         else:
             self.state = 'preview_ready'
             self.scene.addPixmap(QPixmap.fromImage(image))

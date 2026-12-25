@@ -77,3 +77,19 @@
 {"ts":"2026-12-24T13:21:28.069Z","type":"transition","task":"TASK-005","from":"in_progress","to":"review","agent":"test-engineer","attempts":0,"reason":null}
 {"ts":"2026-12-24T13:48:08.467Z","type":"review_saved","task":"TASK-005","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
 {"ts":"2026-12-24T13:48:18.059Z","type":"transition","task":"TASK-005","from":"review","to":"done","agent":"test-engineer","attempts":0,"reason":null}
+{"ts":"2026-12-24T19:38:53.074Z","type":"transition","task":"TASK-006","from":"ready","to":"in_progress","agent":"implementer","attempts":0,"reason":null}
+{"ts":"2026-12-24T19:42:06.386Z","type":"handoff_saved","task":"TASK-006","status":"blocked","agent":"implementer"}
+{"ts":"2026-12-24T19:42:14.958Z","type":"transition","task":"TASK-006","from":"in_progress","to":"blocked","agent":"implementer","attempts":0,"reason":"Decoder emits identical details for MULTI_IMAGE and INVALID. Scope must include app/scanning/decoder.py. See reports/handoffs/TASK-006.md."}
+{"ts":"2026-12-24T19:45:17.948Z","type":"transition","task":"TASK-006","from":"blocked","to":"ready","agent":"implementer","attempts":0,"reason":null}
+{"ts":"2026-12-24T19:45:28.539Z","type":"transition","task":"TASK-006","from":"ready","to":"in_progress","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-24T19:49:55.595Z","type":"handoff_saved","task":"TASK-006","status":"done","agent":"implementer"}
+{"ts":"2026-12-24T19:49:55.739Z","type":"transition","task":"TASK-006","from":"in_progress","to":"review","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-24T20:07:33.113Z","type":"review_saved","task":"TASK-006","kind":"code","reviewer":"code-reviewer","verdict":"block","findings":{"critical":0,"high":2,"medium":0,"low":0,"info":0}}
+{"ts":"2026-12-24T20:07:50.278Z","type":"transition","task":"TASK-006","from":"review","to":"blocked","agent":"implementer","attempts":1,"reason":"High CR-1 and CR-2: scan and comparison omit localized MPF reasons. Fix requires UI files outside files_allowed. See reports/reviews/TASK-006-code.md."}
+{"ts":"2026-12-25T15:22:20.527Z","type":"transition","task":"TASK-006","from":"blocked","to":"ready","agent":"implementer","attempts":1,"reason":null}
+{"ts":"2026-12-25T15:22:23.994Z","type":"transition","task":"TASK-006","from":"ready","to":"in_progress","agent":"implementer","attempts":2,"reason":null}
+{"ts":"2026-12-25T15:27:55.021Z","type":"handoff_rejected","task":"TASK-006","errors":["validation command not run: \"python -B -m pytest tests/test_localization.py -q\""]}
+{"ts":"2026-12-25T15:30:28.463Z","type":"handoff_saved","task":"TASK-006","status":"done","agent":"implementer"}
+{"ts":"2026-12-25T15:30:35.965Z","type":"transition","task":"TASK-006","from":"in_progress","to":"review","agent":"implementer","attempts":2,"reason":null}
+{"ts":"2026-12-25T19:09:05.601Z","type":"review_saved","task":"TASK-006","kind":"code","reviewer":"code-reviewer","verdict":"approve","findings":{"critical":0,"high":2,"medium":0,"low":0,"info":0}}
+{"ts":"2026-12-25T19:09:23.852Z","type":"review_saved","task":"TASK-006","kind":"architecture","reviewer":"architecture-reviewer","verdict":"approve","findings":{"critical":0,"high":0,"medium":0,"low":0,"info":0}}
